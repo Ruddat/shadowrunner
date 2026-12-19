@@ -81,21 +81,11 @@ export function initializeLevelState(level) {
     }
 }
 
-export function loadNextLevel() {
+function enterLevelByIndex(index) {
     const { player, camera, projectiles, bossProjectiles, enemyProjectiles } = state;
 
-    state.currentLevelIndex++;
-
-    // Detect game completion after all levels
-    if (state.currentLevelIndex >= LEVEL_COUNT) {
-        initCreditsScreen();
-        state.speedrunActive = false;
-        state.gameState = 'credits';
-        deleteSave(); // Clear save on game completion
-        return;
-    }
-
-    state.currentLevel = getLevel(state.currentLevelIndex);
+    state.currentLevelIndex = index;
+    state.currentLevel = getLevel(index);
     state.levelBackground.src = state.currentLevel.background;
 
     // Play level music (fallback to 'level1' if no music property defined)
@@ -135,6 +125,42 @@ export function loadNextLevel() {
     resetShopPurchases();
     state.gameState = 'playing';
     state.speedrunStartTime = performance.now();
+}
+
+export function loadNextLevel() {
+    // Detect game completion after all levels
+    if (state.currentLevelIndex + 1 >= LEVEL_COUNT) {
+        state.currentLevelIndex++;
+        initCreditsScreen();
+        state.speedrunActive = false;
+        state.gameState = 'credits';
+        deleteSave(); // Clear save on game completion
+        return;
+    }
+
+    enterLevelByIndex(state.currentLevelIndex + 1);
+    saveGame(state);
+}
+
+/**
+ * Debug-only: jump straight to any campaign level for testing.
+ * Restores full lives/energy/weapon so the level starts clean.
+ */
+export function debugJumpToLevel(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= LEVEL_COUNT) return;
+
+    const { player } = state;
+    clearPlayerBuffs(player);
+    enterLevelByIndex(index);
+
+    player.lives = 3;
+    player.energy = 100;
+    player.invincibleTimer = 0;
+    player.shootCooldown = 0;
+    player.weaponId = WEAPON_IDS.BLASTER;
+    player.weaponLevel = 1;
+    player.isGameOver = false;
+
     saveGame(state);
 }
 

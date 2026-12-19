@@ -7,7 +7,7 @@ import { CONFIG } from './config.js';
 import { rectsOverlap } from './collision.js';
 import { Player } from './player.js';
 import { Camera } from './camera.js';
-import { getLevel } from './levels.js';
+import { getLevel, LEVEL_COUNT } from './levels.js';
 import { keys, pollGamepads, getGamepadMenuAction, saveKeySnapshot, justPressed } from './input.js';
 import { initIntro, updateIntro, drawIntro } from './intro.js';
 import { updateParticles, drawParticles, spawnParticles } from './particles.js';
@@ -68,6 +68,7 @@ import {
     updatePowerupPickup,
     updateProjectiles,
     updatePendingLevelComplete,
+    debugJumpToLevel,
 } from './levelManager.js';
 
 // Effect modules (no longer prototype patches, called explicitly)
@@ -1132,6 +1133,11 @@ function render() {
     if (state.optionsOpen) {
         drawOptionsMenu(ctx);
     }
+
+    // Debug level-select overlay (dev tool, renders above everything else)
+    if (CONFIG.debugLevelSkip && state.debugLevelSelectOpen) {
+        drawDebugLevelSelect(ctx);
+    }
 }
 
 // --- Debug weapon switching ---
@@ -1313,10 +1319,40 @@ function handleKeyDown(e) {
         }
     }
 
+    // Debug level-select overlay: navigate/confirm/close
+    if (CONFIG.debugLevelSkip && state.debugLevelSelectOpen) {
+        if (e.code === 'Escape') {
+            state.debugLevelSelectOpen = false;
+            return;
+        }
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+            state.debugLevelSelectIndex =
+                (state.debugLevelSelectIndex - 1 + LEVEL_COUNT) % LEVEL_COUNT;
+            return;
+        }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+            state.debugLevelSelectIndex = (state.debugLevelSelectIndex + 1) % LEVEL_COUNT;
+            return;
+        }
+        if (e.code === 'Enter' || e.code === 'Space') {
+            state.debugLevelSelectOpen = false;
+            state.paused = false;
+            debugJumpToLevel(state.debugLevelSelectIndex);
+            return;
+        }
+        return;
+    }
+
     // Unpause: any key while paused
     if (state.paused) {
         if (e.code === 'Escape' || e.code === 'KeyP') {
             togglePause();
+            return;
+        }
+        // Open debug level-select from pause menu
+        if (CONFIG.debugLevelSkip && e.code === 'KeyL') {
+            state.debugLevelSelectIndex = state.currentLevelIndex;
+            state.debugLevelSelectOpen = true;
             return;
         }
         // Open options from pause menu
@@ -1508,6 +1544,12 @@ function drawPauseOverlay() {
     ctx.font = '700 13px monospace';
     ctx.fillText('T for Skill Tree', CONFIG.width / 2, CONFIG.height / 2 + 96);
 
+    if (CONFIG.debugLevelSkip) {
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.6)';
+        ctx.font = '700 13px monospace';
+        ctx.fillText('L for Debug Levels', CONFIG.width / 2, CONFIG.height / 2 + 116);
+    }
+
     ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
     ctx.font = '700 12px monospace';
     ctx.fillText(
@@ -1515,6 +1557,45 @@ function drawPauseOverlay() {
         CONFIG.width / 2,
         CONFIG.height / 2 + 80
     );
+
+    ctx.textAlign = 'left';
+    ctx.restore();
+}
+
+function drawDebugLevelSelect(ctx) {
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(3, 7, 18, 0.9)';
+    ctx.fillRect(0, 0, CONFIG.width, CONFIG.height);
+
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#f87171';
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = '#f87171';
+    ctx.font = '900 28px monospace';
+    ctx.fillText('DEBUG: JUMP TO LEVEL', CONFIG.width / 2, 70);
+    ctx.shadowBlur = 0;
+
+    ctx.font = '700 13px monospace';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.fillText('UP/DOWN to select, ENTER to jump, ESC to cancel', CONFIG.width / 2, 100);
+
+    const rowHeight = 32;
+    const startY = 140;
+    for (let i = 0; i < LEVEL_COUNT; i++) {
+        const level = getLevel(i);
+        const selected = i === state.debugLevelSelectIndex;
+        const y = startY + i * rowHeight;
+
+        if (selected) {
+            ctx.fillStyle = 'rgba(248, 113, 113, 0.18)';
+            ctx.fillRect(CONFIG.width / 2 - 220, y - 20, 440, rowHeight);
+        }
+
+        ctx.fillStyle = selected ? '#ffffff' : 'rgba(255, 255, 255, 0.55)';
+        ctx.font = selected ? '700 16px monospace' : '700 14px monospace';
+        ctx.fillText(`${i + 1}. ${level?.name ?? '???'}`, CONFIG.width / 2, y);
+    }
 
     ctx.textAlign = 'left';
     ctx.restore();

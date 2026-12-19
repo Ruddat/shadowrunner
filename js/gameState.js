@@ -56,6 +56,10 @@ export const state = {
     optionsOpen: false,
     optionsPreviousState: null,
 
+    // Debug level-select overlay (dev-only, see CONFIG.debugLevelSkip)
+    debugLevelSelectOpen: false,
+    debugLevelSelectIndex: 0,
+
     // Stealth system state
     stealthState: null,       // { hidden: bool, visibility: 0-1, source: string }
     previousAlertState: null, // for detecting alert state transitions

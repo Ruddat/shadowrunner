@@ -37,4 +37,5 @@ export const CONFIG = {
 
     // Debug
     debugWeaponSwitch: true,        // enable/disable debug weapon switching (1-6 keys)
+    debugLevelSkip: true,           // enable/disable the level-select overlay (L while paused)
 };
