@@ -110,6 +110,8 @@ export function generateProceduralLevel(seed) {
             keysRequired: keys.length > 0 ? keys.length : undefined,
             unlockMode: 'allEnemies',
         },
+
+        objective: 'DEFEAT ALL ENEMIES',
     };
 }
 

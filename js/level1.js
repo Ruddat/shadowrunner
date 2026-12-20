@@ -308,6 +308,7 @@ export const level1 = {
         "keysRequired": 3,
         "unlockMode": "allGemsOrEnemiesOrKeys"
     },
+    "objective": "KEYS, KILLS OR GEMS",
     "shopTerminals": [
         {
             "x": 1700,

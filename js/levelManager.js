@@ -125,6 +125,10 @@ function enterLevelByIndex(index) {
     resetShopPurchases();
     state.gameState = 'playing';
     state.speedrunStartTime = performance.now();
+
+    if (state.currentLevel.objective) {
+        showCenterMessage(state.currentLevel.objective, 2.2);
+    }
 }
 
 export function loadNextLevel() {
@@ -210,6 +214,11 @@ export function startNewGame() {
     player.levelComplete = false;
     player.isGameOver = false;
     player.deathsThisLevel = 0;
+    player.totalDeaths = 0;
+    state.campaignGemsCollected = 0;
+    state.campaignGemsTotal = 0;
+    state.campaignEnemiesDefeated = 0;
+    state.campaignEnemiesTotal = 0;
     player.wallSliding = false;
     player.wallSide = null;
     player.wallJumpCooldown = 0;
@@ -240,6 +249,10 @@ export function startNewGame() {
     // Reset skill tree for new game
     fullResetSkills();
     saveGame(state);
+
+    if (state.currentLevel.objective) {
+        showCenterMessage(state.currentLevel.objective, 2.2);
+    }
 }
 
 export function retryCurrentLevel() {

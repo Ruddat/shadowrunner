@@ -86,6 +86,7 @@ export class Player {
 
         this.score = 0;
         this.deathsThisLevel = 0;
+        this.totalDeaths = 0;
 
         // Sprite animation
         this.anim = new AnimationState();
@@ -661,6 +662,7 @@ export class Player {
 
         this.lives--;
         this.deathsThisLevel++;
+        this.totalDeaths = (this.totalDeaths ?? 0) + 1;
         this.energy = 100;
         this.invincibleTimer = 1.4;
 

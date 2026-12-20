@@ -447,4 +447,6 @@ export const level6 = {
         keysRequired: 3,
         unlockMode: 'allGemsOrEnemiesOrKeys',
     },
+
+    objective: 'KEYS, KILLS OR GEMS',
 };

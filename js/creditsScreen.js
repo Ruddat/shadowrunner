@@ -1,9 +1,56 @@
 import { CONFIG } from './config.js';
+import { state } from './gameState.js';
 
+let phase = 'stats'; // 'stats' -> 'scroll' -> 'finale'
 let scrollY = CONFIG.height + 120;
 let creditsTime = 0;
+let statsTime = 0;
 let finaleStarted = false;
 const finaleParticles = [];
+let summary = null;
+
+function buildCampaignSummary() {
+    const { player } = state;
+
+    // Running totals tallied level-by-level in completeLevel() (screens.js),
+    // since getLevel() always hands out a fresh, pristine clone and can't be
+    // re-queried for what the player actually did after the fact.
+    const gemsCollected = state.campaignGemsCollected ?? 0;
+    const gemsTotal = state.campaignGemsTotal ?? 0;
+    const enemiesDefeated = state.campaignEnemiesDefeated ?? 0;
+    const enemiesTotal = state.campaignEnemiesTotal ?? 0;
+
+    const totalTime = (state.speedrunLevelTimes ?? []).reduce((sum, t) => sum + t.time, 0);
+    const deaths = player.totalDeaths ?? 0;
+
+    const gemPct = gemsTotal > 0 ? gemsCollected / gemsTotal : 1;
+    const enemyPct = enemiesTotal > 0 ? enemiesDefeated / enemiesTotal : 1;
+    const completionPct = (gemPct + enemyPct) / 2;
+
+    let rank = 'C';
+    if (completionPct >= 0.95 && deaths === 0) rank = 'S';
+    else if (completionPct >= 0.85 && deaths <= 3) rank = 'A';
+    else if (completionPct >= 0.6) rank = 'B';
+
+    return {
+        score: player.score ?? 0,
+        gemsCollected,
+        gemsTotal,
+        enemiesDefeated,
+        enemiesTotal,
+        deaths,
+        totalTime,
+        completionPct,
+        rank,
+        perfect: rank === 'S',
+    };
+}
+
+function formatTime(totalSeconds) {
+    const m = Math.floor(totalSeconds / 60);
+    const s = Math.floor(totalSeconds % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+}
 
 const credits = [
     {
@@ -121,20 +168,53 @@ const credits = [
     },
 ];
 
+const perfectRunCredits = [
+    {
+        type: 'space',
+    },
+    {
+        type: 'section',
+        text: '★ PERFECT RUN DETECTED ★',
+    },
+    {
+        type: 'normal',
+        text: 'EVERY GEM. EVERY ENEMY. ZERO DEATHS.',
+    },
+    {
+        type: 'normal',
+        text: 'THE CITY REMEMBERS YOUR NAME.',
+    },
+];
+
 export function initCreditsScreen() {
+    phase = 'stats';
     scrollY = CONFIG.height + 120;
     creditsTime = 0;
+    statsTime = 0;
     finaleStarted = false;
     finaleParticles.length = 0;
+    summary = buildCampaignSummary();
+}
+
+/** Advances stats -> scroll -> finale (called on Enter/Space while in credits). */
+export function advanceCreditsPhase() {
+    if (phase === 'stats') {
+        phase = 'scroll';
+    }
 }
 
 export function updateCreditsScreen(dt) {
+    if (phase === 'stats') {
+        statsTime += dt;
+        return;
+    }
+
     creditsTime += dt;
 
     if (!finaleStarted) {
         scrollY -= 52 * dt;
 
-        if (scrollY < -1450) {
+        if (scrollY < (summary?.perfect ? -1620 : -1450)) {
             finaleStarted = true;
             spawnFinaleParticles();
         }
@@ -150,7 +230,9 @@ export function drawCreditsScreen(ctx) {
     drawFog(ctx);
     drawStars(ctx);
 
-    if (!finaleStarted) {
+    if (phase === 'stats') {
+        drawStatsScreen(ctx);
+    } else if (!finaleStarted) {
         drawCredits(ctx);
     } else {
         drawFinale(ctx);
@@ -213,6 +295,92 @@ function drawStars(ctx) {
     ctx.restore();
 }
 
+// --- Victory / Stats screen ---
+
+const RANK_COLORS = {
+    S: '#facc15',
+    A: '#21e6ff',
+    B: '#4ade80',
+    C: '#94a3b8',
+};
+
+function drawStatsScreen(ctx) {
+    if (!summary) return;
+
+    const cx = CONFIG.width / 2;
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Title
+    const wave = Math.sin(statsTime * 2) * 4;
+    ctx.shadowColor = '#ff2bd6';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = '#ff2bd6';
+    ctx.font = '900 32px Arial';
+    ctx.fillText('GAME COMPLETE', cx, 48 + wave);
+
+    // Rank badge
+    const rankColor = RANK_COLORS[summary.rank] ?? '#ffffff';
+    const pulse = 1 + Math.sin(statsTime * 4) * 0.06;
+
+    ctx.save();
+    ctx.translate(cx, 128);
+    ctx.scale(pulse, pulse);
+    ctx.shadowColor = rankColor;
+    ctx.shadowBlur = 36;
+    ctx.fillStyle = rankColor;
+    ctx.font = '900 70px Arial';
+    ctx.fillText(summary.rank, 0, 0);
+    ctx.restore();
+
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 13px monospace';
+    ctx.fillText('FINAL RANK', cx, 176);
+
+    // Stat grid
+    const rows = [
+        ['SCORE', String(summary.score).padStart(6, '0')],
+        ['GEMS', `${summary.gemsCollected} / ${summary.gemsTotal}`],
+        ['ENEMIES DEFEATED', `${summary.enemiesDefeated} / ${summary.enemiesTotal}`],
+        ['DEATHS', String(summary.deaths)],
+        ['TOTAL TIME', formatTime(summary.totalTime)],
+    ];
+
+    let y = 216;
+    const left = cx - 190;
+    const right = cx + 190;
+
+    for (const [label, value] of rows) {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#21e6ff';
+        ctx.font = '900 16px monospace';
+        ctx.fillText(label, left, y);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(value, right, y);
+
+        y += 30;
+    }
+
+    if (summary.perfect) {
+        ctx.textAlign = 'center';
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = '#facc15';
+        ctx.font = '900 17px monospace';
+        const glow = 0.7 + Math.sin(statsTime * 6) * 0.3;
+        ctx.globalAlpha = glow;
+        ctx.fillText('★ PERFECT RUN ★', cx, y + 10);
+        ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+}
+
 function drawCredits(ctx) {
     let y = scrollY;
 
@@ -221,7 +389,9 @@ function drawCredits(ctx) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    for (const line of credits) {
+    const lines = summary?.perfect ? [...credits, ...perfectRunCredits] : credits;
+
+    for (const line of lines) {
         if (line.type === 'space') {
             y += 70;
             continue;
@@ -306,14 +476,11 @@ function drawOverlay(ctx) {
     ctx.font = '900 14px monospace';
     ctx.textAlign = 'center';
 
-    const blink = Math.floor(creditsTime * 2) % 2 === 0;
+    const blink = Math.floor(creditsTime * 2) % 2 === 0 || Math.floor(statsTime * 2) % 2 === 0;
 
     if (blink) {
-        ctx.fillText(
-            'PRESS ESC TO RETURN',
-            CONFIG.width / 2,
-            CONFIG.height - 24
-        );
+        const label = phase === 'stats' ? 'PRESS ENTER FOR CREDITS' : 'PRESS ESC TO RETURN';
+        ctx.fillText(label, CONFIG.width / 2, CONFIG.height - 24);
     }
 
     ctx.restore();
@@ -323,7 +490,9 @@ function drawOverlay(ctx) {
 function spawnFinaleParticles() {
     finaleParticles.length = 0;
 
-    for (let i = 0; i < 220; i++) {
+    const count = summary?.perfect ? 360 : 220;
+
+    for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = 80 + Math.random() * 360;
 
@@ -398,6 +567,14 @@ function drawFinale(ctx) {
     ctx.fillStyle = '#21e6ff';
     ctx.font = '900 24px monospace';
     ctx.fillText('FOR PLAYING SHADOWRUNNER', 0, 35);
+
+    if (summary?.perfect) {
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = '#facc15';
+        ctx.font = '900 18px monospace';
+        ctx.fillText('★ S-RANK — TRUE SHADOWRUNNER ★', 0, 75);
+    }
 
     ctx.restore();
 }

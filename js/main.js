@@ -39,7 +39,7 @@ import {
     handleTitleKey,
     handleTitleClick,
 } from './titleScreen.js';
-import { initCreditsScreen, updateCreditsScreen, drawCreditsScreen } from './creditsScreen.js';
+import { initCreditsScreen, updateCreditsScreen, drawCreditsScreen, advanceCreditsPhase } from './creditsScreen.js';
 
 // New modules
 import { state } from './gameState.js';
@@ -1250,6 +1250,11 @@ function handleKeyDown(e) {
         stopMusic();
         playMusic('title');
         state.gameState = 'title';
+        return;
+    }
+
+    if (state.gameState === 'credits' && (e.code === 'Enter' || e.code === 'Space')) {
+        advanceCreditsPhase();
         return;
     }
 

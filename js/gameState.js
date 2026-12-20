@@ -52,6 +52,12 @@ export const state = {
     speedrunActive: false,
     speedrunLevelTimes: [], // Array of { level, time }
 
+    // Campaign-wide totals for the end-game stats screen (see completeLevel in screens.js)
+    campaignGemsCollected: 0,
+    campaignGemsTotal: 0,
+    campaignEnemiesDefeated: 0,
+    campaignEnemiesTotal: 0,
+
     // Options menu state
     optionsOpen: false,
     optionsPreviousState: null,

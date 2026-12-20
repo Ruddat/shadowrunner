@@ -472,4 +472,6 @@ export const level7 = {
         keysRequired: 3,
         unlockMode: 'allGemsOrEnemiesOrKeys',
     },
+
+    objective: 'SURVIVE THE GAUNTLET',
 };

@@ -539,6 +539,8 @@ export const level3 = {
         "y": 302,
         "width": 70,
         "height": 100,
-        "locked": false
-    }
+        "locked": true,
+        "unlockMode": "allGems"
+    },
+    "objective": "COLLECT ALL GEMS"
 };

@@ -78,4 +78,6 @@ export const level10 = {
     fx: { fog: true, rain: false, scanlines: true, neonDust: true, sparks: true, warningLights: true },
     exit: { x: 4200, y: 302, width: 70, height: 100, locked: true,
         keysRequired: 3, unlockMode: 'allGemsOrEnemiesOrKeys' },
+
+    objective: 'FINAL APPROACH — ANY PATH',
 };

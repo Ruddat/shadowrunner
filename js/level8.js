@@ -459,4 +459,6 @@ export const level8 = {
         keysRequired: 3,
         unlockMode: 'allGemsOrEnemiesOrKeys',
     },
+
+    objective: 'SCALE THE TOWER',
 };

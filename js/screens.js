@@ -535,6 +535,14 @@ export function completeLevel({ bossDefeated = false } = {}) {
         state.levelStats.scoreAdded = true;
         state.levelStats.score = score;
 
+        // Accumulate campaign-wide totals for the end-game stats screen
+        // (getLevel() always returns a fresh clone, so this can't be
+        // recomputed afterwards — it has to be tallied as levels finish).
+        state.campaignGemsCollected = (state.campaignGemsCollected ?? 0) + score.gemsCollected;
+        state.campaignGemsTotal = (state.campaignGemsTotal ?? 0) + score.gemsTotal;
+        state.campaignEnemiesDefeated = (state.campaignEnemiesDefeated ?? 0) + score.enemiesDefeated;
+        state.campaignEnemiesTotal = (state.campaignEnemiesTotal ?? 0) + score.enemiesTotal;
+
         // Award XP for level completion
         awardXP(50, 'level_complete');
     }
